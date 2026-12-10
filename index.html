@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Roundtable</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: #1a1a1a; color: #ececf1;
+         background-image: radial-gradient(circle, #2c2c2c 1px, transparent 1px);
+         background-size: 22px 22px; }
+  .layout { display: flex; min-height: 100vh; }
+  aside { width: 312px; flex-shrink: 0; background: #141414; border-right: 1px solid #2c2c2c;
+          padding: 20px 18px; }
+  .brand { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+  .brand .mark { width: 26px; height: 26px; border-radius: 8px; background: #ea4b71;
+                 color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  aside .sub { color: #9a9aad; font-size: 13px; margin: 6px 0 14px; line-height: 1.45; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em;
+             color: #9a9aad; margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
+  .count { background: #26262e; border: 1px solid #3a3a44; color: #ececf1; border-radius: 999px;
+           padding: 1px 9px; font-size: 12px; letter-spacing: 0; }
+  .node { border: 1px solid #404040; border-radius: 14px; padding: 12px 14px;
+          margin-bottom: 10px; background: #1f1f23; }
+  .node .top { display: flex; align-items: center; gap: 9px; }
+  .node .icon { width: 30px; height: 30px; border-radius: 9px; background: #26262e;
+                display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .node .model { font-weight: 600; font-size: 14px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #f0b429; margin-left: auto; }
+  .dot.ok { background: #22a06b; } .dot.bad { background: #d64545; }
+  .node .meta { color: #9a9aad; font-size: 12.5px; margin-top: 4px; }
+  .node .actions { margin-top: 9px; display: flex; gap: 8px; }
+  .small-btn { padding: 5px 11px; font-size: 12.5px; border-radius: 9px; color: #ececf1;
+               border: 1px solid #3a3a44; background: #26262e; cursor: pointer; }
+  .small-btn.danger { color: #ff9d9d; }
+  .connect-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .connect-btn { padding: 9px 8px; border-radius: 10px; border: 1px solid #3a3a44;
+                 background: #1f1f23; color: #ececf1; cursor: pointer; font: inherit; font-size: 13px; }
+  .connect-btn:hover:not(:disabled) { border-color: #ea4b71; color: #ff8fab; }
+  .connect-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .limit-box { background: #3a2f14; border: 1px solid #6b5518; color: #f5d67b;
+               border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 10px; }
+  main { flex: 1; display: flex; flex-direction: column; padding: 22px 26px 0; min-width: 0; }
+  .flow { display: flex; align-items: center; gap: 0; margin: 2px 0 18px; flex-wrap: wrap; }
+  .flow .fnode { border: 1px solid #404040; background: #1f1f23; border-radius: 12px;
+                 padding: 9px 15px; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+  .flow .fnode small { display: block; font-weight: 400; color: #9a9aad; font-size: 11.5px; }
+  .flow .fnode.accent { border-color: #ea4b71; }
+  .flow .line { width: 44px; height: 2px; background: #4a4a55; position: relative; flex-shrink: 0; }
+  .flow .line::after { content: ''; position: absolute; right: -1px; top: -4px;
+                       border-left: 8px solid #4a4a55; border-top: 5px solid transparent;
+                       border-bottom: 5px solid transparent; }
+  .chat-scroll { flex: 1; overflow-y: auto; border: 1px solid #2c2c2c; border-radius: 14px;
+                 background: rgba(20,20,20,.72); padding: 20px; min-height: 320px; }
+  .chat-inner { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 82%; padding: 12px 15px; border-radius: 14px; line-height: 1.55;
+         font-size: 14.5px; white-space: pre-wrap; border: 1px solid #333; background: #1f1f23; }
+  .msg .who { font-size: 12px; font-weight: 700; letter-spacing: .04em; margin-bottom: 6px;
+              display: flex; gap: 8px; align-items: center; }
+  .tag { font-size: 10.5px; padding: 1px 8px; border-radius: 999px; font-weight: 700; }
+  .tag.r1 { background: #ea4b71; color: #fff; }
+  .tag.r2 { background: #2f6fd0; color: #fff; }
+  .msg.you { align-self: flex-end; background: #3a1f2a; border-color: #6e2f45; }
+  .msg.you .who { color: #ff8fab; }
+  .msg.judge { background: #17352a; border-color: #1f5c40; align-self: stretch; max-width: 100%; }
+  .msg.judge .who { color: #5fd68a; }
+  .msg.err { background: #3a1d1d; border-color: #6e2f2f; color: #ffb3b3; align-self: stretch; max-width: 100%; }
+  .msg.system { align-self: center; background: transparent; border: 0; color: #9a9aad;
+                font-size: 13px; text-align: center; }
+  .composer { max-width: 860px; width: 100%; margin: 14px auto 20px; display: flex; gap: 10px; }
+  .composer textarea { flex: 1; min-height: 52px; max-height: 130px; padding: 13px; border-radius: 12px;
+                       border: 1px solid #3a3a44; background: #1f1f23; color: #ececf1;
+                       font: inherit; resize: vertical; }
+  .composer textarea:focus { outline: 2px solid #ea4b71; border-color: #ea4b71; }
+  .send { padding: 0 26px; border: 0; border-radius: 12px; background: #ea4b71; color: #fff;
+          font: inherit; font-weight: 600; cursor: pointer; }
+  .send:hover { background: #d63e63; }
+  .send:disabled { opacity: .55; cursor: wait; }
+  .empty-note { color: #9a9aad; text-align: center; margin-top: 40px; font-size: 14.5px; line-height: 1.6; }
+  @media (max-width: 760px) { .layout { flex-direction: column; } aside { width: 100%; } .msg { max-width: 95%; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><span class="mark">◍</span> AI Roundtable</div>
+    <p class="sub">Connect up to 3 AIs. Each connection happens on its own secure page — the key never passes through this interface.</p>
+    <h2>Connected <span class="count" id="count">0/3</span></h2>
+    <div id="conn-list"></div>
+    <div id="limit-box" class="limit-box" style="display:none;">Maximum 3 AIs connected at the same time. Remove one first.</div>
+    <h2>Connect a service</h2>
+    <div class="connect-grid" id="connect-grid"></div>
+  </aside>
+  <main>
+    <div class="flow" id="flow"></div>
+    <div class="chat-scroll" id="chat-scroll">
+      <div class="chat-inner" id="chat">
+        <p class="empty-note" id="empty-note">The discussion will appear here as a chat.<br>Connect AIs on the left, select them, then send your idea below.</p>
+      </div>
+    </div>
+    <div class="composer">
+      <textarea id="idea" placeholder="Describe your idea or question... (Enter to send, Shift+Enter for a new line)"></textarea>
+      <button class="send" id="send" type="button">Send</button>
+    </div>
+  </main>
+</div>
+<script>
+  const ICONS = {openai: '◎', anthropic: '✦', google: '◈', deepseek: '◆',
+                 groq: '⚡', ollama: '⬢', custom: '⚙'};
+  const MAXC = 3;
+  let providers = {};
+  let connections = [];
+  const selected = new Set();
+  const $ = (id) => document.getElementById(id);
+
+  async function loadAll() {
+    providers = await (await fetch('/api/providers')).json();
+    connections = await (await fetch('/api/connections')).json();
+    renderConnections(); renderConnectGrid(); renderFlow();
+  }
+
+  function renderConnections() {
+    $('count').textContent = connections.length + '/' + MAXC;
+    $('limit-box').style.display = connections.length >= MAXC ? 'block' : 'none';
+    const list = $('conn-list');
+    list.innerHTML = '';
+    if (!connections.length) {
+      list.innerHTML = '<p class="sub">No services connected.</p>';
+      return;
+    }
+    connections.forEach((c) => {
+      const div = document.createElement('div');
+      div.className = 'node';
+      div.innerHTML =
+        '<div class="top"><span class="icon">' + (ICONS[c.provider] || '⬢') + '</span>' +
+        '<span class="model"></span><span class="dot" id="dot-' + c.id + '"></span></div>' +
+        '<div class="meta"></div>' +
+        '<div class="actions">' +
+        '<button class="small-btn" data-pick="' + c.id + '">At the table</button>' +
+        '<button class="small-btn" data-test="' + c.id + '">Test</button>' +
+        '<button class="small-btn danger" data-del="' + c.id + '">Remove</button></div>';
+      div.querySelector('.model').textContent = c.model;
+      div.querySelector('.meta').textContent = c.provider_label;
+      const pick = div.querySelector('[data-pick]');
+      if (selected.has(c.id)) pick.style.borderColor = '#ea4b71';
+      pick.addEventListener('click', () => {
+        selected.has(c.id) ? selected.delete(c.id) : selected.add(c.id);
+        renderConnections(); renderFlow();
+      });
+      div.querySelector('[data-test]').addEventListener('click', () => testConnection(c.id));
+      div.querySelector('[data-del]').addEventListener('click', () => deleteConnection(c.id));
+      list.appendChild(div);
+    });
+  }
+
+  function renderConnectGrid() {
+    const grid = $('connect-grid');
+    grid.innerHTML = '';
+    const full = connections.length >= MAXC;
+    Object.entries(providers).forEach(([key, spec]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'connect-btn'; b.disabled = full;
+      if (full) b.title = 'Maximum 3 AIs connected at the same time. Remove one first.';
+      b.textContent = (ICONS[key] || '') + ' ' + spec.label;
+      b.addEventListener('click', () => window.open('/connect/' + key, '_blank'));
+      grid.appendChild(b);
+    });
+    const refresh = document.createElement('button');
+    refresh.type = 'button'; refresh.className = 'connect-btn';
+    refresh.textContent = '↻ Refresh the list';
+    refresh.addEventListener('click', loadAll);
+    grid.appendChild(refresh);
+  }
+
+  function renderFlow() {
+    const flow = $('flow');
+    flow.innerHTML = '';
+    const mk = (title, sub, accent) => {
+      const d = document.createElement('div');
+      d.className = 'fnode' + (accent ? ' accent' : '');
+      d.textContent = title;
+      if (sub) { const s = document.createElement('small'); s.textContent = sub; d.appendChild(s); }
+      return d;
+    };
+    const line = () => { const d = document.createElement('div'); d.className = 'line'; return d; };
+    flow.appendChild(mk('Your idea', 'the starting node'));
+    flow.appendChild(line());
+    const names = connections.filter((c) => selected.has(c.id)).map((c) => c.model);
+    flow.appendChild(mk(names.length ? names.join('  ·  ') : 'No AI selected',
+                        names.length ? 'at the table — max 3' : 'pick AIs on the left', names.length > 0));
+    flow.appendChild(line());
+    flow.appendChild(mk('Judge', 'final synthesis'));
+  }
+
+  async function testConnection(id) {
+    const dot = $('dot-' + id);
+    try {
+      const res = await fetch('/api/connections/' + id + '/test', {method: 'POST'});
+      const data = await res.json();
+      if (dot) dot.className = 'dot ' + (data.ok ? 'ok' : 'bad');
+      if (!data.ok) addMsg('err', 'System', 'Connection test failed: ' + (data.error || 'unknown error'));
+    } catch (e) { if (dot) dot.className = 'dot bad'; }
+  }
+
+  async function deleteConnection(id) {
+    await fetch('/api/connections/' + id, {method: 'DELETE'});
+    selected.delete(id);
+    connections = await (await fetch('/api/connections')).json();
+    renderConnections(); renderConnectGrid(); renderFlow();
+  }
+
+  function addMsg(kind, who, text, tag) {
+    const note = $('empty-note');
+    if (note) note.remove();
+    const div = document.createElement('div');
+    div.className = 'msg ' + kind;
+    const head = document.createElement('div');
+    head.className = 'who';
+    head.textContent = who;
+    if (tag) {
+      const t = document.createElement('span');
+      t.className = 'tag ' + (tag === 'ROUND 1' ? 'r1' : 'r2');
+      t.textContent = tag;
+      head.appendChild(t);
+    }
+    div.appendChild(head);
+    div.appendChild(document.createTextNode(text));
+    $('chat').appendChild(div);
+    $('chat-scroll').scrollTop = $('chat-scroll').scrollHeight;
+    return div;
+  }
+
+  function addDivider(text) {
+    const div = document.createElement('div');
+    div.className = 'msg system';
+    div.textContent = text;
+    $('chat').appendChild(div);
+    $('chat-scroll').scrollTop = $('chat-scroll').scrollHeight;
+  }
+
+  async function startDebate() {
+    const idea = $('idea').value.trim();
+    if (!idea) { addMsg('err', 'System', 'Please write an idea first.'); return; }
+    if (!selected.size) { addMsg('err', 'System', 'Select at least one AI at the table (button "At the table" on a connection).'); return; }
+    const ids = [...selected];
+    addMsg('you', 'YOU', idea);
+    $('idea').value = '';
+    $('send').disabled = true;
+    const thinking = addDivider('Roundtable — the AIs are thinking in parallel...');
+    try {
+      const res = await fetch('/api/debate', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({idea: idea, connection_ids: ids, judge_id: ids[0]})
+      });
+      const data = await res.json();
+      thinking.remove();
+      if (data.turn1) data.turn1.forEach((a) =>
+        addMsg(a.error ? 'err' : '', a.name, a.error ? ('Failed: ' + a.error) : a.content, 'ROUND 1'));
+      if (!res.ok) { addMsg('err', 'System', data.error || 'Server error.'); $('send').disabled = false; return; }
+      addDivider('Round 2 — each AI reads the others and refines its position.');
+      data.turn2.forEach((a) =>
+        addMsg(a.error ? 'err' : '', a.name, a.error ? ('Failed: ' + a.error) : a.content, 'ROUND 2'));
+      addMsg('judge', 'JUDGE — FINAL SYNTHESIS',
+             data.final || ('The judge failed: ' + (data.final_error || 'unknown error')));
+    } catch (e) {
+      thinking.remove();
+      addMsg('err', 'System', 'Network error: could not reach the server.');
+    }
+    $('send').disabled = false;
+  }
+
+  $('send').addEventListener('click', startDebate);
+  $('idea').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); startDebate(); }
+  });
+
+  loadAll();
+</script>
+</body>
+</html>

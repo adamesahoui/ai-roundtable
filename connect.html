@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure connection — AI Roundtable</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: #1a1a1a; color: #ececf1; display: flex; align-items: flex-start;
+         justify-content: center; padding: 48px 16px;
+         background-image: radial-gradient(circle, #2c2c2c 1px, transparent 1px);
+         background-size: 22px 22px; }
+  .vault { background: #1f1f23; border: 1px solid #404040; border-radius: 14px;
+           box-shadow: 0 10px 34px rgba(0,0,0,.45); padding: 30px; width: min(470px, 94vw); }
+  .lock { width: 46px; height: 46px; border-radius: 12px; background: #3a1f2a;
+          display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #9a9aad; line-height: 1.55; font-size: 14.5px; }
+  .explain { background: #141414; border: 1px solid #2c2c2c; border-radius: 10px;
+             padding: 12px 14px; margin: 14px 0; color: #c9c9d4; font-size: 14px; line-height: 1.5; }
+  a.portal { color: #ff8fab; font-weight: 600; text-decoration: none; word-break: break-all; }
+  label { display: block; font-size: 13px; color: #b9b9c6; margin: 14px 0 5px; }
+  input { width: 100%; padding: 10px 12px; border: 1px solid #3a3a44; border-radius: 10px;
+          font: inherit; background: #141414; color: #ececf1; }
+  input:focus { outline: 2px solid #ea4b71; border-color: #ea4b71; }
+  .save { width: 100%; margin-top: 20px; padding: 12px; border: 0; border-radius: 10px;
+          background: #ea4b71; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .save:hover { background: #d63e63; }
+  .save:disabled { opacity: .55; cursor: wait; }
+  .note { background: #3a1f2a; border-radius: 10px; padding: 10px 14px; margin-top: 16px;
+          font-size: 13px; color: #f0b7c6; line-height: 1.5; }
+  .err { color: #ff9d9d; font-size: 13.5px; min-height: 18px; }
+  .hidden { display: none; }
+  .success { text-align: center; padding: 16px 0 4px; }
+  .success .check { font-size: 34px; color: #22a06b; }
+  .back { display: inline-block; margin-top: 14px; padding: 11px 22px; border-radius: 10px;
+          background: #ea4b71; color: #fff; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="vault">
+  <div id="form-view">
+    <div class="lock">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff8fab" stroke-width="2">
+        <rect x="4" y="10" width="16" height="10" rx="2"></rect>
+        <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+      </svg>
+    </div>
+    <h1>Connect {{PROVIDER_LABEL}}</h1>
+    <p>This page is dedicated to the secure connection of {{PROVIDER_LABEL}}.
+       Your key never passes through the main interface.</p>
+    <div class="explain" id="portal-box">
+      First, create your key on the official {{PROVIDER_LABEL}} page:<br>
+      <a class="portal" href="{{PORTAL_URL}}" target="_blank" rel="noopener">Open the official page →</a><br>
+      then paste the key below.
+    </div>
+    <label for="model">Model</label>
+    <input id="model" type="text" placeholder="e.g. gpt-4o, claude-sonnet-4-5, llama3.2:3b">
+    <div id="key-wrap">
+      <label for="key">API key</label>
+      <input id="key" type="password" autocomplete="off" placeholder="Paste the key from the provider">
+    </div>
+    <div id="base-wrap" class="hidden">
+      <label for="base">Base URL</label>
+      <input id="base" type="text" placeholder="https://.../v1">
+    </div>
+    <p class="err" id="err"></p>
+    <button class="save" id="save" type="button">Save connection</button>
+    <div class="note">Isolated storage. The key is kept server-side in a dedicated
+      file and is never sent back to the browser or shown in the app.
+      Limit: maximum 3 AIs connected at the same time.</div>
+  </div>
+  <div id="success-view" class="success hidden">
+    <div class="check">✓</div>
+    <h1>Connection successful</h1>
+    <p>{{PROVIDER_LABEL}} has been added to your roundtable.
+       You can close this tab and return to the application.</p>
+    <a class="back" href="/">Back to the app</a>
+  </div>
+</div>
+<script>
+  const PROVIDER = "{{PROVIDER}}";
+  const NEEDS_KEY = "{{NEEDS_KEY}}" === "true";
+  if (!NEEDS_KEY) document.getElementById('key-wrap').classList.add('hidden');
+  if (PROVIDER === 'custom' || PROVIDER === 'ollama') {
+    document.getElementById('base-wrap').classList.remove('hidden');
+  }
+  if (!"{{PORTAL_URL}}") document.getElementById('portal-box').classList.add('hidden');
+
+  document.getElementById('save').addEventListener('click', async () => {
+    const btn = document.getElementById('save');
+    const err = document.getElementById('err');
+    err.textContent = '';
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/connect/save', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          provider: PROVIDER,
+          model: document.getElementById('model').value,
+          api_key: document.getElementById('key').value,
+          base_url: document.getElementById('base').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { err.textContent = data.error || 'Error'; btn.disabled = false; return; }
+      document.getElementById('form-view').classList.add('hidden');
+      document.getElementById('success-view').classList.remove('hidden');
+    } catch (e) {
+      err.textContent = 'Connection failed. Is the server running?';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
